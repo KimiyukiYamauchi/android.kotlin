@@ -20,13 +20,13 @@
   - [3.3 ラムダ式と高階関数](#33-ラムダ式と高階関数)
   - [3.4 コレクションの操作とスコープ関数](#34-コレクションの操作とスコープ関数)
   - [3.5 サンプルコード: タスク管理アプリケーション](#35-サンプルコード-タスク管理アプリケーション)
-- [第４章 Null完全性と例外処理](#第４章-null完全性と例外処理)
+- [第４章 Null安全性と例外処理](#第４章-null安全性と例外処理)
   - [4.1 Null安全性とNullableタイプ](#41-null安全性とnullableタイプ)
   - [4.2 例外処理とtry-catch式](#42-例外処理とtry-catch式)
   - [4.3 エルビス演算子と安全呼び出し](#43-エルビス演算子と安全呼び出し)
   - [4.4 letとrunを使った安全なNull処理](#44-letとrunを使った安全なnull処理)
   - [4.5 サンプルコード: ユーザ情報管理システム](#45-サンプルコード-ユーザ情報管理システム)
-- [第5章 高度の機能](#第5章-高度の機能)
+- [第５章 高度な機能](#第５章-高度な機能)
   - [5.1 拡張関数とプロパティ](#51-拡張関数とプロパティ)
   - [5.2 ジェネリクスと型パラメータ](#52-ジェネリクスと型パラメータ)
   - [5.3 オブジェクト式とオブジェクト宣言](#53-オブジェクト式とオブジェクト宣言)
@@ -47,11 +47,11 @@
 
 ```kotlin
 var age: Int = 25
-var name: String = "Jone"
+var name: String = "John"
 var height: Double = 175.5
 ```
 
-変数の方を明示的に指定することもできるが、初期値から型を推論できるので、型の指定を省略することができる。
+変数の型を明示的に指定することもできるが、初期値から型を推論できるので、型の指定を省略することができる。
 
 ```kotlin
 var count = 0 // Int型として推論される
@@ -63,7 +63,7 @@ var message = "Hello, World!" // String型として推論される
 定数は、val キーワードを使用して宣言。定数は、一度値を割り当てると変更できない。
 
 ```kotlin
-val PI: Double = 3.13159
+val PI: Double = 3.14159
 val MAX_SIZE: Int = 100
 ```
 
@@ -71,12 +71,12 @@ val MAX_SIZE: Int = 100
 
 #### 基本的なデータ型
 
-- 整数型: Byte, Short, Long
+- 整数型: Byte, Short, Int, Long
 - 浮動小数点数型: Float, Double
 - 文字型: Char
 - 真偽値型: Boolean
 
-Java のプリミティブ型に対応。すべてオブジェクトとして扱われる。
+Java のプリミティブ型に対応。コード上はすべてオブジェクトとして扱えるが、コンパイル時に可能な限りプリミティブ型に最適化される。
 
 #### Null 安全性
 
@@ -91,8 +91,8 @@ Nullable な変数を使用する際には、特別な表記を使用
 
 ```kotlin
 val length = nullableName?.length // 安全呼び出し
-val upperCaseName = nullableName?.toUpperCase() ?: "UNKNOWN" // エルビス演算子(?:)
-val nonNullName = nullableName!! // 強制アンラップ(非推奨)
+val upperCaseName = nullableName?.uppercase() ?: "UNKNOWN" // エルビス演算子(?:)
+val nonNullName = nullableName!! // 非nullアサーション(nullの場合はNullPointerException。多用は非推奨)
 ```
 
 ### 1.3 演算子とスマートキャスト
@@ -129,7 +129,7 @@ val isGreater = a > b // true
 
 #### 論理演算子
 
-Kotlin の比較演算子は、Java と同じ。
+Kotlin の論理演算子は、Java と同じ。
 
 ```kotlin
 val x = true
@@ -361,7 +361,7 @@ printHello() // "Hello, World!"
 
 ```kotlin
 fun greet(name: String = "Guest") {
-    println("Hello $name!")
+    println("Hello, $name!")
 }
 
 greet("Alice") // "Hello, Alice!"
@@ -450,7 +450,7 @@ fun main() {
 
 ```kotlin
 class Person(var name: String, var age: Int) {
-   constructor(name: String) : this(name, 0)
+    constructor(name: String) : this(name, 0)
 
     fun introduce() {
         println("My name is $name, and I am $age years old.")
@@ -458,8 +458,8 @@ class Person(var name: String, var age: Int) {
 }
 
 fun main() {
-    val person1 = Person("Smith", 40) // "Creating a new Person object with Smith and age 40"
-    val person2 = Person("Taro")
+    val person1 = Person("Smith", 40)
+    val person2 = Person("Taro") // セカンダリコンストラクタが呼ばれ、ageは0になる
 
     person1.introduce() // "My name is Smith, and I am 40 years old."
     person2.introduce() // "My name is Taro, and I am 0 years old."
@@ -472,8 +472,8 @@ fun main() {
 
 ```kotlin
 class Person() {
-   var name: String = ""
-    val birthYear: Int = 1990
+    var name: String = ""     // 読み書き可能なプロパティ
+    val birthYear: Int = 1990 // 読み取り専用のプロパティ
 }
 ```
 
@@ -481,11 +481,11 @@ class Person() {
 
 ```kotlin
 class Person() {
-   var name: String = ""
-       get() = field.uppercase()
-       set(value) {
-           field = value.trim()
-       }
+    var name: String = ""
+        get() = field.uppercase()
+        set(value) {
+            field = value.trim()
+        }
 }
 
 fun main() {
@@ -499,10 +499,10 @@ fun main() {
 
 ```kotlin
 class Person() {
-   var age: Int = 0
-       set(value) {
-           field = if (value >= 0) value else 0
-       }
+    var age: Int = 0
+        set(value) {
+            field = if (value >= 0) value else 0 // field がバッキングフィールド
+        }
 }
 
 fun main() {
@@ -552,22 +552,18 @@ fun main() {
 
 #### copy()メソッド
 
+データクラスには、一部のプロパティだけを変更したコピーを作成する copy() メソッドが自動で用意される。
+
 ```kotlin
-class Person(val name: String, val age: Int) {
-    override fun equals(other: Any?): Boolean {
-        if (other !is Person) return false
-        return name == other.name && age == other.age
-    }
-}
+data class Person(val name: String, val age: Int)
 
 fun main() {
     val person1 = Person("Alice", 29)
-    val person2 = Person("Alice", 29)
-    val person3 = Person("Bob", 30)
+    val person2 = person1.copy(age = 30)
 
-    println(person1 == person2) // true
-    println(person1 === person2) // false
-    println(person1 == person3) // false
+    println(person1) // Person(name=Alice, age=29)
+    println(person2) // Person(name=Alice, age=30)
+    println(person1 == person2) // false
 }
 ```
 
@@ -627,8 +623,8 @@ fun main() {
     val dog2 = Dog("Gon", 3, "Labrador Retriever")
     val cat2 = Cat("Cyberd", 3, "Orange")
 
-    println(dog == dog2) // true
-    println(cat == cat2) // false
+    println(dog == dog2) // true (equalsをオーバーライドしているため)
+    println(cat == cat2) // false (equalsをオーバーライドしていないため参照の比較になる)
 
     val person2 = Person("Alice", 35)
     println(person == person2) // true
@@ -695,7 +691,7 @@ fun main() {
 
 | 目的                             | 使うもの          |
 | -------------------------------- | ----------------- |
-| 要素を **変更する必要がある**    | `arrayOf`（配列） |
+| 要素の値を変更したい（サイズは固定） | `arrayOf`（配列） |
 | **読み取り専用**で安全に扱いたい | `listOf`          |
 | 追加・削除・更新したい           | `mutableListOf`   |
 | Java配列互換・高速・固定長       | `arrayOf`         |
@@ -725,13 +721,15 @@ fun main() {
 
 ```kotlin
 fun main() {
-    val fruits = setOf<String>("apple", "banana", "orange", "banana")
-    println(fruits) // [apple, banana, orange]
+    val ages = mapOf("Alice" to 25, "Bob" to 30)
+    println(ages["Alice"]) // 25
+    println(ages["Carol"]) // null
 
-    val numbers = mutableSetOf<Int>(1, 2, 3, 4, 5)
-    numbers.add(6)
-    numbers.add(3)
-    println(numbers) // [1, 2, 3, 4, 5, 6]
+    val mutableAges = mutableMapOf("Alice" to 25, "Bob" to 30)
+    mutableAges["Charlie"] = 45 // 追加
+    mutableAges["Alice"] = 26   // 更新
+    mutableAges.remove("Bob")   // 削除
+    println(mutableAges) // {Alice=26, Charlie=45}
 }
 ```
 
@@ -746,7 +744,7 @@ fun main() {
 
     val ages = mapOf<String, Int>("Alice" to 25, "Bob" to 30, "Charlie" to 45)
     println(ages.containsKey("Alice")) // true
-    println(ages.containsValue(45)) // trur
+    println(ages.containsValue(45)) // true
     println(ages.keys) // [Alice, Bob, Charlie]
     println(ages.values) // [25, 30, 45]
 }
@@ -770,14 +768,15 @@ fun main() {
 
 ```kotlin
 fun main() {
-    fun applyOptions(x: Int, y: Int, operation: (Int, Int) -> Int): Int {
+    fun applyOperation(x: Int, y: Int, operation: (Int, Int) -> Int): Int {
         return operation(x, y)
     }
 
-    val result1 = applyOptions(10, 20, { x, y -> x + y })
+    val result1 = applyOperation(10, 20, { x, y -> x + y })
     println(result1) // 30
 
-    val result2 = applyOptions(10, 20, { x, y -> x * y })
+    // 最後の引数がラムダ式の場合は、括弧の外に出せる(トレイリングラムダ)
+    val result2 = applyOperation(10, 20) { x, y -> x * y }
     println(result2) // 200
 }
 ```
@@ -795,7 +794,6 @@ fun main() {
 
     println(person) // Person(name=Alice, age=29, address=New York City)
 }
-
 ```
 
 ##### スコープ関数の特徴
@@ -848,8 +846,8 @@ fun main() {
 fun main() {
     val numbers = listOf(1, 2, 3, 4, 5)
 
-    val result = numbers.let {
-        it.filter { it % 2 == 0 }
+    val result = numbers.let { list ->
+        list.filter { it % 2 == 0 }
             .map{it * it}
             .reduce { acc, i -> acc + i }
     }
@@ -885,7 +883,7 @@ fun main() {
             println("No tasks found")
         } else {
             tasks.forEachIndexed { index, task ->
-                val status = if (task.isCompleted) "completed" else "Pending"
+                val status = if (task.isCompleted) "Completed" else "Pending"
                 println("${index + 1}. ${task.name} - $status")
             }
         }
@@ -906,33 +904,33 @@ fun main() {
     }
 
     addTask("Buy groceries")
-    addTask("Finish proect report")
+    addTask("Finish project report")
     addTask("Check out")
 
     printTasks()
     // 1. Buy groceries - Pending
-    // 2. Finish proect report - Pending
+    // 2. Finish project report - Pending
     // 3. Check out - Pending
 
     completeTask(1)
-    // Task completed: Finish proect report
+    // Task completed: Finish project report
 
     printTasks()
     // 1. Buy groceries - Pending
-    // 2. Finish proect report - completed
+    // 2. Finish project report - Completed
     // 3. Check out - Pending
 
     printCompletedTasks()
-    // - Finish proect report
+    // Completed tasks
+    // - Finish project report
 
     val pendingTasksCount = countPendingTasks()
     println("Pending tasks count: $pendingTasksCount")
     // Pending tasks count: 2
 }
-
 ```
 
-## 第４章 Null完全性と例外処理
+## 第４章 Null安全性と例外処理
 
 ### 4.1 Null安全性とNullableタイプ
 
@@ -940,7 +938,7 @@ fun main() {
 
 ```kotlin
 fun main() {
-    val stt1: String = "Hello"  // non-null
+    val str1: String = "Hello"  // non-null
     val str2: String? = null    // Nullable
 
     println(str1.length)    // 5
@@ -954,7 +952,7 @@ fun main() {
     val str2: String? = null    // Nullable
 
     println(str1.length)    // 5
-    println(str2?.length)    // 安全呼び出し演算子(?.)
+    println(str2?.length)    // null (安全呼び出し演算子 ?.)
 }
 ```
 
@@ -969,7 +967,9 @@ fun main() {
 }
 ```
 
-#### 強制アンラップ
+#### 非nullアサーション演算子(!!)
+
+値がnullの場合は NullPointerException が発生するため、使用は最小限にする。
 
 ```kotlin
 fun main() {
@@ -1062,7 +1062,6 @@ fun main() {
 
     }
 }
-
 ```
 
 #### finallyブロック
@@ -1150,7 +1149,7 @@ fun main() {
 ```kotlin
 fun main() {
     val str: String? = null  // Nullable
-    println(str?.length ?: "Empty")    // 5
+    println(str?.length ?: "Empty")    // Empty
 }
 ```
 
@@ -1160,8 +1159,8 @@ fun main() {
 fun main() {
     val str: String? = "Hello"
     str?.let {
-        println("length: ${it.length}")    // 5
-        println("Uppercase: ${str.uppercase(getDefault())}")
+        println("length: ${it.length}")      // length: 5
+        println("Uppercase: ${it.uppercase()}") // Uppercase: HELLO
     }
 }
 ```
@@ -1174,8 +1173,8 @@ fun main() {
 fun main() {
     val str: String? = "Hello"
     str?.let {
-        println("length: ${it.length}")    // 5
-        println("Uppercase: ${str.uppercase(getDefault())}")
+        println("length: ${it.length}")      // length: 5
+        println("Uppercase: ${it.uppercase()}") // Uppercase: HELLO
     }
 }
 ```
@@ -1197,8 +1196,8 @@ fun main() {
 fun main() {
     val str: String? = "Hello"
     val length = str?.run {
-        println("Uppercase: ${uppercase(getDefault())}")
-        length
+        println("Uppercase: ${uppercase()}") // Uppercase: HELLO
+        length // 最後の式が戻り値になる
     }
 
     println(length) // 5
@@ -1218,8 +1217,9 @@ fun main() {
 
 #### letとrunの使い分け
 
-- let: Nullableな値に対して処理を行い、その結果を使用する場合に使用します。
-- run: Nullableな値に対して処理を行い、その結果を返す場合に使用します。
+- let: 対象オブジェクトを `it`（または任意の名前）で参照する。別の変数名で扱いたい場合や、引数として他の関数に渡す場合に向いている。
+- run: 対象オブジェクトを `this` で参照する（`this` は省略可能）。対象オブジェクトのプロパティやメソッドを続けて使う場合に向いている。
+- どちらもラムダ式の最後の式の値を戻り値として返す。
 
 ### 4.5 サンプルコード: ユーザ情報管理システム
 
@@ -1227,22 +1227,22 @@ fun main() {
 data class User(val id: Int, var name: String, var age: Int?, var email: String?)
 
 fun main() {
-    val usrs = mutableListOf<User>()
+    val users = mutableListOf<User>()
 
     fun addUser(id: Int, name: String, age: Int? = null, email: String? = null) {
-        usrs.add(User(id, name, age, email))
+        users.add(User(id, name, age, email))
         println("User added: $name")
     }
 
     fun findUserById(id: Int): User? {
-        return usrs.find { it.id == id }
+        return users.find { it.id == id }
     }
 
     fun updateUserEmail(id: Int, email: String) {
         val user = findUserById(id)
         user?.let {
             it.email = email
-            println("User updated for user: ${it.name}")
+            println("Email updated for user: ${it.name}")
         } ?: run {
             println("User not found with id: $id")
         }
@@ -1262,6 +1262,9 @@ fun main() {
         addUser(1, "John Doe", 30, "John@example.com")
         addUser(2, "Jane Smith", 25)
         addUser(3, "Mike Johnson")
+        // User added: John Doe
+        // User added: Jane Smith
+        // User added: Mike Johnson
 
         val user = findUserById(2)
         printUser(user)
@@ -1269,10 +1272,10 @@ fun main() {
         // Age: 25
         // Email: N/A
 
-        updateUserEmail(2, "Jane@exaple.com")
-        // User updated for user: Jane Smith
+        updateUserEmail(2, "Jane@example.com")
+        // Email updated for user: Jane Smith
 
-        updateUserEmail(4, "invalid@exaple.com")
+        updateUserEmail(4, "invalid@example.com")
         // User not found with id: 4
 
         printUser(findUserById(1))
@@ -1289,7 +1292,7 @@ fun main() {
 }
 ```
 
-## 第5章 高度の機能
+## 第５章 高度な機能
 
 ### 5.1 拡張関数とプロパティ
 
@@ -1334,16 +1337,17 @@ val String.wordCount: Int
     get() = this.split("\\s+".toRegex()).size
 
 fun main() {
-   val str = "Hello, World! How are you?"
+    val str = "Hello, World! How are you?"
    println(str.wordCount) // 5
 }
 ```
 
 #### 拡張関数とプロパティの注意点
 
-- 拡張関数とプロパティは、クラスの内部にアクセスすることはできません。
-- 拡張関数とプロパティは、オーバーライドすることはできません。
-- 同名の関数やプロパティがクラスに既に存在する場合、拡張関数やプロパティは無視されます。
+- 拡張関数とプロパティは、クラスの private / protected メンバーにアクセスすることはできません。
+- 拡張関数とプロパティは、オーバーライドすることはできません(静的に解決されます)。
+- 同名・同シグネチャのメンバー関数やプロパティがクラスに既に存在する場合、メンバーが優先され、拡張関数やプロパティは呼ばれません。
+- 拡張プロパティはバッキングフィールドを持てないため、初期化子は使えず、ゲッター(とセッター)で定義します。
 
 ### 5.2 ジェネリクスと型パラメータ
 
@@ -1358,8 +1362,8 @@ fun main() {
         }
     }
 
-    val inBox = Box<Int>(10)
-    println(inBox.getValue()) // 10
+    val intBox = Box<Int>(10)
+    println(intBox.getValue()) // 10
 
     val stringBox = Box<String>("Hello World")
     println(stringBox.getValue()) // Hello World
@@ -1388,7 +1392,7 @@ fun main() {
         return if (a > b) a else b
     }
 
-   val maxInt = findMax(10, 20)
+    val maxInt = findMax(10, 20)
     println(maxInt) // 20
 
     val maxString = findMax("Hello", "World")
@@ -1406,13 +1410,12 @@ fun main() {
         }
     }
 
-   val intList = listOf(1, 2, 3)
+    val intList = listOf(1, 2, 3)
     val stringList = listOf("Hello", "World")
 
-    printValues(intList)
-    printValues(stringList)
+    printValues(intList)    // 1 2 3 (1行ずつ)
+    printValues(stringList) // Hello World (1行ずつ)
 }
-
 ```
 
 ### 5.3 オブジェクト式とオブジェクト宣言
@@ -1439,7 +1442,6 @@ fun main() {
     DataManager.addData("Item 2")
     println(DataManager.getData()) // [Item 1, Item 2]
 }
-
 ```
 
 #### オブジェクト式
@@ -1450,8 +1452,10 @@ fun main() {
 - コードの再利用性向上
 - 複雑な処理の構造化
 
+※ 以下はAndroidアプリ内でのコード例(`button` は画面上のButton)
+
 ```kotlin
-// View.OnClickLister インターフェースを実装する無名オブジェクトを作成
+// View.OnClickListener インターフェースを実装する無名オブジェクトを作成
 val clickListener = object : View.OnClickListener {
     // ボタンがクリックされたときに呼び出されるメソッド
     override fun onClick(v: View?) {
@@ -1464,7 +1468,7 @@ val clickListener = object : View.OnClickListener {
 button.setOnClickListener(clickListener)
 
 // 注: 以下のような簡潔な書き方も可能
-button.setOnClickListener{println("Button clicked")}
+button.setOnClickListener { println("Button clicked") }
 ```
 
 #### コンパニオンオブジェクト
@@ -1481,7 +1485,7 @@ class MyClass {
 }
 
 fun main() {
-    val instance = MyClass().create() as MyClass
+    val instance = MyClass.create() // クラス名から直接呼び出せる
 }
 ```
 
@@ -1489,7 +1493,8 @@ fun main() {
 
 #### 基本的な委譲プロパティ
 
-- Delegate()クラスはgetValue()とsetValue()メソッドを実装している必要がある。
+- `by` の後ろに指定したオブジェクトに、プロパティのget/setの処理を任せる。
+- Delegate()クラスはgetValue()とsetValue()メソッド(operator関数)を実装している必要がある(valの場合はgetValue()のみ)。
 
 ```kotlin
 class Example {
@@ -1501,11 +1506,12 @@ class Example {
 
 - 初期化は最初のアクセス時にのみ行われます。
 - デフォルトでスレッドセーフです。
+- `val` プロパティでのみ使用できます。
 - リソースを効率的に使用できます。
 
 ```kotlin
 class Person {
-    var name: String by lazy {
+    val name: String by lazy { // lazyはvalでのみ使用可能
         println("Initializing name")
         "John Doe"
     }
@@ -1530,27 +1536,29 @@ Observableの特徴
 ```kotlin
 import kotlin.properties.Delegates
 
-class User  {
-    var name: String by Delegates.observable<String>("initial value") {
-        prop, old, new -> println("$prop changed from $old to $new") }
+class User {
+    var name: String by Delegates.observable("initial value") { prop, old, new ->
+        println("${prop.name} changed from $old to $new")
+    }
 }
 
 fun main() {
     val user = User()
-    user.name = "Alice" // property name (Kotlin reflection is not available) changed from initial value to Alice
+    user.name = "Alice" // name changed from initial value to Alice
 
-    user.name = "Bob" // property name (Kotlin reflection is not available) changed from Alice to Bob
+    user.name = "Bob" // name changed from Alice to Bob
 }
-
 ```
 
 #### カスタム委譲
 
-- プロセスのアクセスと変更に特別なロジックを追加できます。
+- プロパティのアクセスと変更に特別なロジックを追加できます。
 - コードの再利用性が向上します。
 - 複雑なプロパティの動作をカプセル化できます。
 
 ```kotlin
+import kotlin.reflect.KProperty
+
 class StringDelegate {
     private var value: String = ""
 
@@ -1563,27 +1571,26 @@ class StringDelegate {
     }
 }
 
-class User  {
+class User {
     var name: String by StringDelegate()
 }
 
 fun main() {
     val user = User()
-    user.name = "Alice"
-    println(user.name) // Alice
+    user.name = "  Alice  "
+    println("[${user.name}]") // [Alice] (前後の空白が除去される)
 
     user.name = "Bob"
-    println(user.name) // Bob
+    println("[${user.name}]") // [Bob]
 }
-
 ```
 
 ### 5.5 シールドクラス(Sealed Classes)
 
 #### シールドクラスの基本
 
-- 同じファイル内でのみサブクラスを定義できます(Kotlin 1.1以降は同じモジュール内でも可能)。
-- コンパイラは、シールドクラスすべてのサブクラスを知っています。
+- サブクラスは同じモジュール・同じパッケージ内でのみ定義できます(Kotlin 1.5より前は同じファイル内のみ)。
+- コンパイラはシールドクラスのすべてのサブクラスを把握しているため、when式で else を省略できます。
 
 ```kotlin
 sealed class Result<out T> {
@@ -1597,7 +1604,7 @@ sealed class Result<out T> {
 
 ```kotlin
 sealed class Result<out T> {
-    data class Success<T>(val data: String) : Result<T>()
+    data class Success<out T>(val data: T) : Result<T>()
     data class Error(val message: String) : Result<Nothing>()
     object Loading : Result<Nothing>()
 }
@@ -1654,13 +1661,13 @@ sealed class Shape {
 fun describe(shape: Shape): String = when (shape) {
     is Shape.Circle -> "Circle radius = ${shape.radius}"
     is Shape.Rectangle -> "Rectangle ${shape.width} x ${shape.height}"
-    Shape.Point -> "Point"
+    is Shape.Point -> "Point"
 }
 
 fun calculateArea(shape: Shape): Double = when (shape) {
     is Shape.Circle -> Math.PI * shape.radius * shape.radius
     is Shape.Rectangle -> shape.width * shape.height
-    Shape.Point -> 0.0
+    is Shape.Point -> 0.0
 }
 
 fun main() {
@@ -1679,7 +1686,6 @@ fun main() {
         println("------")
     }
 }
-
 ```
 
 ### 5.6 型エイリアス
@@ -1691,21 +1697,21 @@ typealias Name = String
 
 class Person(val name: Name)
 
-fun greet(name: Name){
-    println("Hello $name!")
+fun greet(name: Name) {
+    println("Hello, $name!")
 }
 
 fun main() {
     val personName: Name = "Alice"
     val person = Person(personName)
-    greet(person.name)
+    greet(person.name) // Hello, Alice!
 }
 ```
 
 #### 複雑な型
 
 ```kotlin
-// 複雑な型
+// 複雑な型(Resultは5.5で定義したシールドクラス)
 typealias NetworkResult<T> = Result<Pair<T, Map<String, String>>>
 
 // 簡略化された使用
@@ -1715,6 +1721,7 @@ fun fetchData(): NetworkResult<String> = Result.Loading
 #### 関数型への名前つけ
 
 ```kotlin
+// ViewはAndroidのandroid.view.View
 typealias ClickHandler = (View) -> Unit
 
 class Button {
@@ -1726,7 +1733,7 @@ class Button {
 fun main() {
     val button = Button()
     button.setOnClickListener { view ->
-        println("Button cliked")
+        println("Button clicked")
     }
 }
 ```
@@ -1742,7 +1749,7 @@ class Node<T> (val value: T, val children: NodeList<T>)
 
 1. コードの可読性の向上
 1. コードの保守性の向上
-1. ドメイン固有の方の表現
+1. ドメイン固有の型の表現
 1. 既存のコードの移行
 
 ```kotlin
@@ -1751,7 +1758,7 @@ data class User(var name: String)
 typealias LegacyUser = String
 typealias NewUser = User
 
-fun processUser (user: LegacyUser) {
+fun processUser(user: LegacyUser) {
     val newUser = NewUser(user)
     // 新しい処理
 }
@@ -1794,7 +1801,7 @@ fun main() {
 - 通常のジェネリック関数では不可能な型チェックが可能
 
 ```kotlin
-inline fun <reified T> isType (value: Any) = value is T
+inline fun <reified T> isType(value: Any) = value is T
 
 fun main() {
     val result1 = isType<String>("test")
@@ -1806,9 +1813,9 @@ fun main() {
 
 #### インライン関数の注意点
 
-1. コードサイズの増大
-1. 再帰的なインライン化の制限
-1. public API での使用
+1. コードサイズの増大(大きな関数をインライン化すると、呼び出し箇所ごとにコードが複製される)
+1. 再帰関数はインライン化できない
+1. public なインライン関数からは、private / internal な宣言を参照できない
 
 #### インライン関数の適切な使用
 
@@ -1817,6 +1824,7 @@ fun main() {
 1. DSL(ドメイン特化言語)の構築
 
 ```kotlin
+// Databaseは beginTransaction()/commit()/rollback() を持つ架空のクラス
 inline fun transaction(db: Database, block: () -> Unit) {
     db.beginTransaction()
     try {
